@@ -1,0 +1,53 @@
+name: Build Release
+
+# Actions タブから手動で実行する。
+# Packages/<PACKAGE_NAME>/package.json の version でタグとリリースを作り、
+# VCC が読み込む zip（package.json がルートにあるもの）を添付する。
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      PACKAGE_NAME: ${{ vars.PACKAGE_NAME }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check config
+        run: |
+          if [ -z "$PACKAGE_NAME" ]; then
+            echo "::error::リポジトリ変数 PACKAGE_NAME が未設定です（Settings > Secrets and variables > Actions > Variables）"
+            exit 1
+          fi
+          if [ ! -f "Packages/$PACKAGE_NAME/package.json" ]; then
+            echo "::error::Packages/$PACKAGE_NAME/package.json が見つかりません"
+            exit 1
+          fi
+
+      - name: Read version
+        id: version
+        run: echo "value=$(jq -r .version "Packages/$PACKAGE_NAME/package.json")" >> "$GITHUB_OUTPUT"
+
+      - name: Create package zip
+        working-directory: Packages/${{ vars.PACKAGE_NAME }}
+        run: zip -r "$GITHUB_WORKSPACE/$PACKAGE_NAME-${{ steps.version.outputs.value }}.zip" .
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          if gh release view "$VERSION" > /dev/null 2>&1; then
+            echo "::error::バージョン $VERSION は既にリリース済みです。package.json の version を上げてから実行してください"
+            exit 1
+          fi
+          gh release create "$VERSION" \
+            "$PACKAGE_NAME-$VERSION.zip" \
+            "Packages/$PACKAGE_NAME/package.json" \
+            --title "$VERSION" \
+            --notes "変更点は CHANGELOG.md を参照してください。" \
+            --target "$GITHUB_SHA"

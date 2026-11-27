@@ -1,0 +1,16 @@
+{
+  "name": "com.jifuto.kaihen-unity-tools",
+  "displayName": "改変Unity便利ツール",
+  "version": "1.0.0",
+  "unity": "2022.3",
+  "description": "アバター改変向けのUnityエディタ拡張。直近にインポートしたアセットをProjectウィンドウで強調表示し、HierarchyにアクティブのON/OFFとEditorOnly切り替えを追加します（Undo・複数選択・Alt+クリックで子も一括）。",
+  "author": {
+    "name": "JIFUTO",
+    "url": "https://github.com/JIFUTO"
+  },
+  "license": "MIT",
+  "url": "",
+  "changelogUrl": "https://github.com/JIFUTO/KaihenUnityTools/blob/main/Packages/com.jifuto.kaihen-unity-tools/CHANGELOG.md",
+  "vpmDependencies": {},
+  "legacyFolders": {}
+}
