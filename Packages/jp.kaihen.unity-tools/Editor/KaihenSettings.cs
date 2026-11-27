@@ -18,6 +18,9 @@ namespace KaihenUnityTools
         const string KeyImportColor = Prefix + "ImportHighlight.Color";
         const string KeyHierarchyEnabled = Prefix + "Hierarchy.Enabled";
         const string KeyAdjustFaceEmo = Prefix + "Hierarchy.AdjustFaceEmoIcon";
+        const string KeyEditorOnlyColor = Prefix + "Hierarchy.EditorOnlyColor";
+
+        internal static readonly Color DefaultEditorOnlyColor = new Color(0.78f, 0.16f, 0.16f, 1f);
 
         internal static readonly Color DefaultImportColor = new Color(1f, 0.55f, 0.1f, 0.35f);
 
@@ -26,12 +29,17 @@ namespace KaihenUnityTools
         static Color s_importColor;
         static bool s_hierarchyEnabled;
         static bool s_adjustFaceEmo;
+        static Color s_editorOnlyColor;
 
         static void EnsureLoaded()
         {
             if (s_loaded) return;
             s_loaded = true;
             s_adjustFaceEmo = EditorPrefs.GetBool(KeyAdjustFaceEmo, true);
+            s_editorOnlyColor = DefaultEditorOnlyColor;
+            var eoHtml = EditorPrefs.GetString(KeyEditorOnlyColor, string.Empty);
+            if (!string.IsNullOrEmpty(eoHtml) && ColorUtility.TryParseHtmlString("#" + eoHtml, out var eoParsed))
+                s_editorOnlyColor = eoParsed;
             s_importEnabled = EditorPrefs.GetBool(KeyImportEnabled, true);
             s_hierarchyEnabled = EditorPrefs.GetBool(KeyHierarchyEnabled, true);
             s_importColor = DefaultImportColor;
@@ -67,6 +75,17 @@ namespace KaihenUnityTools
         {
             get { EnsureLoaded(); return s_adjustFaceEmo; }
             set { EnsureLoaded(); s_adjustFaceEmo = value; EditorPrefs.SetBool(KeyAdjustFaceEmo, value); }
+        }
+
+        internal static Color EditorOnlyColor
+        {
+            get { EnsureLoaded(); return s_editorOnlyColor; }
+            set
+            {
+                EnsureLoaded();
+                s_editorOnlyColor = value;
+                EditorPrefs.SetString(KeyEditorOnlyColor, ColorUtility.ToHtmlStringRGBA(value));
+            }
         }
     }
 
@@ -127,12 +146,24 @@ namespace KaihenUnityTools
             var adjustFaceEmo = EditorGUILayout.Toggle(
                 new GUIContent("FaceEmo のボタン位置を調整", "FaceEmo の「Emo」ボタンが EO ボタンと重ならないように、FaceEmo 側の位置オフセットを広げます"),
                 KaihenSettings.AdjustFaceEmoIcon);
+            var eoColor = EditorGUILayout.ColorField(
+                new GUIContent("EditorOnly の色", "EditorOnly の行の名前の帯（文字は白）"), KaihenSettings.EditorOnlyColor);
             if (EditorGUI.EndChangeCheck())
             {
                 KaihenSettings.HierarchyEnabled = hierarchyEnabled;
                 KaihenSettings.AdjustFaceEmoIcon = adjustFaceEmo;
+                KaihenSettings.EditorOnlyColor = eoColor;
                 HierarchyToggles.AdjustOtherTools();
                 EditorApplication.RepaintHierarchyWindow();
+            }
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                GUILayout.Space(EditorGUIUtility.labelWidth);
+                if (GUILayout.Button("EditorOnly の色を初期値に戻す", GUILayout.Width(200f)))
+                {
+                    KaihenSettings.EditorOnlyColor = KaihenSettings.DefaultEditorOnlyColor;
+                    EditorApplication.RepaintHierarchyWindow();
+                }
             }
             EditorGUILayout.HelpBox(
                 "各行の右端に「EO」ボタン（EditorOnly ⇔ Untagged）とアクティブのチェックボックスを表示します。\n" +
