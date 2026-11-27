@@ -147,7 +147,7 @@ namespace KaihenUnityTools
                 new GUIContent("FaceEmo のボタン位置を調整", "FaceEmo の「Emo」ボタンが EO ボタンと重ならないように、FaceEmo 側の位置オフセットを広げます"),
                 KaihenSettings.AdjustFaceEmoIcon);
             var eoColor = EditorGUILayout.ColorField(
-                new GUIContent("EditorOnly の色", "EditorOnly の行の名前の帯（文字は白）"), KaihenSettings.EditorOnlyColor);
+                new GUIContent("EditorOnly の色", "EditorOnly の行の色（行全体にうっすら付きます）と EO ボタンの色"), KaihenSettings.EditorOnlyColor);
             if (EditorGUI.EndChangeCheck())
             {
                 KaihenSettings.HierarchyEnabled = hierarchyEnabled;

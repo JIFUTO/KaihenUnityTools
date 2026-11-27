@@ -35,12 +35,7 @@ namespace KaihenUnityTools
         static readonly GUIContent s_editorOnlyContent = new GUIContent("EO",
             "EditorOnly タグの切り替え（外すと Untagged）\n複数選択中ならまとめて、Alt+クリックで子も含めて切り替え");
 
-        const float IconSize = 16f;
-        const float LabelOffset = 18f; // Hierarchy のアイコン幅 + 余白（Unity 標準の名前の描画位置）
-
         static GUIStyle s_buttonStyle;
-        static GUIStyle s_editorOnlyLabelStyle;
-        static readonly GUIContent s_nameContent = new GUIContent();
 
         static HierarchyToggles()
         {
@@ -75,7 +70,12 @@ namespace KaihenUnityTools
             bool isEditorOnly = go.CompareTag(EditorOnlyTag);
 
             if (isEditorOnly && evt.type == EventType.Repaint)
-                DrawEditorOnlyRow(instanceId, go, row);
+            {
+                // EditorOnly の行は全体をうっすら色付けする（名前の文字は Unity 標準のまま）
+                var tint = KaihenSettings.EditorOnlyColor;
+                tint.a *= 0.2f;
+                EditorGUI.DrawRect(row, tint);
+            }
 
             var toggleRect = new Rect(row.xMax - ToggleWidth, row.y, ToggleWidth, row.height);
             var buttonRect = new Rect(toggleRect.x - Spacing - ButtonWidth, row.y, ButtonWidth, row.height);
@@ -108,57 +108,6 @@ namespace KaihenUnityTools
             GUI.color = prevColor;
             if (clicked)
                 SetEditorOnly(go, !isEditorOnly, evt.alt);
-        }
-
-        /// <summary>
-        /// EditorOnly の行: 行全体をうっすら色付けし、名前の部分に濃い帯を敷いて名前を白で描き直す。
-        /// 選択中の行は Unity の選択色が見えるように帯を出さない。非アクティブは白を薄くして区別を残す。
-        /// </summary>
-        static void DrawEditorOnlyRow(int instanceId, GameObject go, Rect row)
-        {
-            var color = KaihenSettings.EditorOnlyColor;
-            var tint = color;
-            tint.a *= 0.2f;
-            EditorGUI.DrawRect(row, tint);
-
-            if (Selection.Contains(instanceId)) return;
-
-            if (s_editorOnlyLabelStyle == null)
-            {
-                s_editorOnlyLabelStyle = new GUIStyle(EditorStyles.label)
-                {
-                    padding = new RectOffset(0, 0, 0, 0),
-                    margin = new RectOffset(0, 0, 0, 0),
-                    alignment = TextAnchor.MiddleLeft,
-                    clipping = TextClipping.Clip,
-                };
-            }
-
-            bool active = go.activeInHierarchy;
-            var textColor = active ? Color.white : new Color(1f, 1f, 1f, 0.6f);
-            s_editorOnlyLabelStyle.normal.textColor = textColor;
-            s_editorOnlyLabelStyle.hover.textColor = textColor;
-
-            s_nameContent.text = go.name;
-            float textWidth = s_editorOnlyLabelStyle.CalcSize(s_nameContent).x;
-            float maxWidth = row.width - UsedWidth - Spacing;
-            float pillWidth = Mathf.Min(LabelOffset + textWidth + 6f, maxWidth);
-            if (pillWidth <= LabelOffset) return;
-
-            var pill = new Rect(row.x, row.y, pillWidth, row.height);
-            EditorGUI.DrawRect(pill, color);
-
-            var icon = PrefabUtility.GetIconForGameObject(go);
-            if (icon != null)
-            {
-                var prev = GUI.color;
-                if (!active) GUI.color = new Color(prev.r, prev.g, prev.b, prev.a * 0.6f);
-                GUI.DrawTexture(new Rect(row.x, row.y + (row.height - IconSize) * 0.5f, IconSize, IconSize), icon, ScaleMode.ScaleToFit);
-                GUI.color = prev;
-            }
-
-            var labelRect = new Rect(row.x + LabelOffset, row.y, pillWidth - LabelOffset, row.height);
-            s_editorOnlyLabelStyle.Draw(labelRect, s_nameContent, false, false, false, false);
         }
 
         static GameObject[] CollectTargets(GameObject clicked, bool includeChildren)
