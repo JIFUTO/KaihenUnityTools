@@ -35,7 +35,16 @@ namespace KaihenUnityTools
         static readonly GUIContent s_editorOnlyContent = new GUIContent("EO",
             "EditorOnly タグの切り替え（外すと Untagged）\n複数選択中ならまとめて、Alt+クリックで子も含めて切り替え");
 
+        const float IconSize = 16f;
+        const float LabelOffset = 18f; // Hierarchy のアイコン幅 + 余白（Unity 標準の名前の描画位置）
+
+        // Hierarchy の背景色（Unity 標準の名前を塗りつぶして描き直すために使う）
+        static readonly Color DarkSkinRowBackground = new Color(0.2196f, 0.2196f, 0.2196f, 1f);
+        static readonly Color LightSkinRowBackground = new Color(0.7843f, 0.7843f, 0.7843f, 1f);
+
         static GUIStyle s_buttonStyle;
+        static GUIStyle s_editorOnlyLabelStyle;
+        static readonly GUIContent s_nameContent = new GUIContent();
 
         static HierarchyToggles()
         {
@@ -70,12 +79,7 @@ namespace KaihenUnityTools
             bool isEditorOnly = go.CompareTag(EditorOnlyTag);
 
             if (isEditorOnly && evt.type == EventType.Repaint)
-            {
-                // EditorOnly の行は全体をうっすら色付けする（名前の文字は Unity 標準のまま）
-                var tint = KaihenSettings.EditorOnlyColor;
-                tint.a *= 0.2f;
-                EditorGUI.DrawRect(row, tint);
-            }
+                DrawEditorOnlyRow(instanceId, go, row);
 
             var toggleRect = new Rect(row.xMax - ToggleWidth, row.y, ToggleWidth, row.height);
             var buttonRect = new Rect(toggleRect.x - Spacing - ButtonWidth, row.y, ButtonWidth, row.height);
@@ -108,6 +112,64 @@ namespace KaihenUnityTools
             GUI.color = prevColor;
             if (clicked)
                 SetEditorOnly(go, !isEditorOnly, evt.alt);
+        }
+
+        /// <summary>
+        /// EditorOnly の行: 行全体を薄い色で塗り、名前を白で描き直す。
+        /// Unity 標準の名前（青や灰色の文字）が透けないよう、名前の部分は背景色で塗ってから薄い色を重ねる。
+        /// 選択中の行は Unity の選択表示をそのまま見せる。非アクティブは白を薄くして区別を残す。
+        /// </summary>
+        static void DrawEditorOnlyRow(int instanceId, GameObject go, Rect row)
+        {
+            var tint = KaihenSettings.EditorOnlyColor;
+            tint.a *= 0.2f;
+
+            bool redrawName = EditorGUIUtility.isProSkin && !Selection.Contains(instanceId);
+            if (!redrawName)
+            {
+                EditorGUI.DrawRect(row, tint);
+                return;
+            }
+
+            if (s_editorOnlyLabelStyle == null)
+            {
+                s_editorOnlyLabelStyle = new GUIStyle(EditorStyles.label)
+                {
+                    padding = new RectOffset(0, 0, 0, 0),
+                    margin = new RectOffset(0, 0, 0, 0),
+                    alignment = TextAnchor.MiddleLeft,
+                    clipping = TextClipping.Clip,
+                };
+            }
+
+            bool active = go.activeInHierarchy;
+            var textColor = active ? Color.white : new Color(1f, 1f, 1f, 0.55f);
+            s_editorOnlyLabelStyle.normal.textColor = textColor;
+            s_editorOnlyLabelStyle.hover.textColor = textColor;
+
+            s_nameContent.text = go.name;
+            float textWidth = s_editorOnlyLabelStyle.CalcSize(s_nameContent).x;
+            float maxWidth = row.width - UsedWidth - Spacing;
+            float nameWidth = Mathf.Min(LabelOffset + textWidth + 6f, maxWidth);
+
+            // 名前の部分を背景色で塗りつぶす → 行全体に薄い色 → アイコンと白い名前
+            if (nameWidth > 0f)
+                EditorGUI.DrawRect(new Rect(row.x, row.y, nameWidth, row.height),
+                    EditorGUIUtility.isProSkin ? DarkSkinRowBackground : LightSkinRowBackground);
+            EditorGUI.DrawRect(row, tint);
+            if (nameWidth <= LabelOffset) return;
+
+            var icon = PrefabUtility.GetIconForGameObject(go);
+            if (icon != null)
+            {
+                var prev = GUI.color;
+                if (!active) GUI.color = new Color(prev.r, prev.g, prev.b, prev.a * 0.55f);
+                GUI.DrawTexture(new Rect(row.x, row.y + (row.height - IconSize) * 0.5f, IconSize, IconSize), icon, ScaleMode.ScaleToFit);
+                GUI.color = prev;
+            }
+
+            var labelRect = new Rect(row.x + LabelOffset, row.y, nameWidth - LabelOffset, row.height);
+            s_editorOnlyLabelStyle.Draw(labelRect, s_nameContent, false, false, false, false);
         }
 
         static GameObject[] CollectTargets(GameObject clicked, bool includeChildren)
