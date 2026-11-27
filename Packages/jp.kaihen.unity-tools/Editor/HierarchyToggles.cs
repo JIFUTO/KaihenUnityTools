@@ -19,8 +19,16 @@ namespace KaihenUnityTools
         const string UntaggedTag = "Untagged";
 
         const float ToggleWidth = 16f;
-        const float ButtonWidth = 24f;
-        const float Spacing = 2f;
+        const float ButtonWidth = 30f;
+        const float Spacing = 3f;
+
+        /// <summary>このツールが行の右端に使う幅。他ツールのアイコン位置の調整に使う。</summary>
+        internal const float UsedWidth = ToggleWidth + Spacing + ButtonWidth;
+
+        // FaceEmo の「Emo」ボタンは行の右端から、この EditorPrefs の値だけ左に描かれる（FaceEmo 側の設定）
+        const string FaceEmoOffsetKey = "FaceEmo_HierarchyIconOffset";
+        const float FaceEmoDefaultOffset = 20f;
+        const float FaceEmoGap = 4f;
 
         static readonly GUIContent s_activeContent = new GUIContent(string.Empty,
             "アクティブの ON/OFF\n複数選択中ならまとめて、Alt+クリックで子も含めて切り替え");
@@ -36,6 +44,23 @@ namespace KaihenUnityTools
         {
             EditorApplication.hierarchyWindowItemOnGUI -= OnHierarchyItemGUI;
             EditorApplication.hierarchyWindowItemOnGUI += OnHierarchyItemGUI;
+            AdjustOtherTools();
+        }
+
+        /// <summary>
+        /// 他ツールのアイコンと重ならないように調整する。
+        /// FaceEmo: Emo ボタンの位置オフセット（FaceEmo の設定画面にもある値）を、このツールの幅より小さいときだけ広げる。
+        /// </summary>
+        internal static void AdjustOtherTools()
+        {
+            if (!KaihenSettings.HierarchyEnabled || !KaihenSettings.AdjustFaceEmoIcon) return;
+            float required = UsedWidth + FaceEmoGap;
+            float current = EditorPrefs.GetFloat(FaceEmoOffsetKey, FaceEmoDefaultOffset);
+            if (current < required)
+            {
+                EditorPrefs.SetFloat(FaceEmoOffsetKey, required);
+                EditorApplication.RepaintHierarchyWindow();
+            }
         }
 
         static void OnHierarchyItemGUI(int instanceId, Rect row)
@@ -51,7 +76,7 @@ namespace KaihenUnityTools
                 EditorGUI.DrawRect(row, EditorOnlyRowTint);
 
             var toggleRect = new Rect(row.xMax - ToggleWidth, row.y, ToggleWidth, row.height);
-            var buttonRect = new Rect(toggleRect.x - Spacing - ButtonWidth, row.y + 1f, ButtonWidth, row.height - 2f);
+            var buttonRect = new Rect(toggleRect.x - Spacing - ButtonWidth, row.y, ButtonWidth, row.height);
 
             // アクティブ
             EditorGUI.BeginChangeCheck();
@@ -64,7 +89,9 @@ namespace KaihenUnityTools
             {
                 s_buttonStyle = new GUIStyle(EditorStyles.miniButton)
                 {
-                    fontSize = 9,
+                    fontSize = 11,
+                    fontStyle = FontStyle.Bold,
+                    alignment = TextAnchor.MiddleCenter,
                     padding = new RectOffset(0, 0, 0, 0),
                     margin = new RectOffset(0, 0, 0, 0),
                     fixedHeight = 0f,

@@ -17,6 +17,7 @@ namespace KaihenUnityTools
         const string KeyImportEnabled = Prefix + "ImportHighlight.Enabled";
         const string KeyImportColor = Prefix + "ImportHighlight.Color";
         const string KeyHierarchyEnabled = Prefix + "Hierarchy.Enabled";
+        const string KeyAdjustFaceEmo = Prefix + "Hierarchy.AdjustFaceEmoIcon";
 
         internal static readonly Color DefaultImportColor = new Color(1f, 0.55f, 0.1f, 0.35f);
 
@@ -24,11 +25,13 @@ namespace KaihenUnityTools
         static bool s_importEnabled;
         static Color s_importColor;
         static bool s_hierarchyEnabled;
+        static bool s_adjustFaceEmo;
 
         static void EnsureLoaded()
         {
             if (s_loaded) return;
             s_loaded = true;
+            s_adjustFaceEmo = EditorPrefs.GetBool(KeyAdjustFaceEmo, true);
             s_importEnabled = EditorPrefs.GetBool(KeyImportEnabled, true);
             s_hierarchyEnabled = EditorPrefs.GetBool(KeyHierarchyEnabled, true);
             s_importColor = DefaultImportColor;
@@ -58,6 +61,12 @@ namespace KaihenUnityTools
         {
             get { EnsureLoaded(); return s_hierarchyEnabled; }
             set { EnsureLoaded(); s_hierarchyEnabled = value; EditorPrefs.SetBool(KeyHierarchyEnabled, value); }
+        }
+
+        internal static bool AdjustFaceEmoIcon
+        {
+            get { EnsureLoaded(); return s_adjustFaceEmo; }
+            set { EnsureLoaded(); s_adjustFaceEmo = value; EditorPrefs.SetBool(KeyAdjustFaceEmo, value); }
         }
     }
 
@@ -115,9 +124,14 @@ namespace KaihenUnityTools
             EditorGUILayout.LabelField("Hierarchy 拡張", EditorStyles.boldLabel);
             EditorGUI.BeginChangeCheck();
             var hierarchyEnabled = EditorGUILayout.Toggle("有効", KaihenSettings.HierarchyEnabled);
+            var adjustFaceEmo = EditorGUILayout.Toggle(
+                new GUIContent("FaceEmo のボタン位置を調整", "FaceEmo の「Emo」ボタンが EO ボタンと重ならないように、FaceEmo 側の位置オフセットを広げます"),
+                KaihenSettings.AdjustFaceEmoIcon);
             if (EditorGUI.EndChangeCheck())
             {
                 KaihenSettings.HierarchyEnabled = hierarchyEnabled;
+                KaihenSettings.AdjustFaceEmoIcon = adjustFaceEmo;
+                HierarchyToggles.AdjustOtherTools();
                 EditorApplication.RepaintHierarchyWindow();
             }
             EditorGUILayout.HelpBox(
