@@ -41,6 +41,7 @@ namespace KaihenUnityTools
         // Hierarchy の背景色（Unity 標準の名前を塗りつぶして描き直すために使う）
         static readonly Color DarkSkinRowBackground = new Color(0.2196f, 0.2196f, 0.2196f, 1f);
         static readonly Color LightSkinRowBackground = new Color(0.7843f, 0.7843f, 0.7843f, 1f);
+        static readonly Color DarkSkinRowHoverBackground = new Color(0.2667f, 0.2667f, 0.2667f, 1f);
 
         static GUIStyle s_buttonStyle;
         static GUIStyle s_editorOnlyLabelStyle;
@@ -155,7 +156,7 @@ namespace KaihenUnityTools
             // 名前の部分を背景色で塗りつぶす → 行全体に薄い色 → アイコンと白い名前
             if (nameWidth > 0f)
                 EditorGUI.DrawRect(new Rect(row.x, row.y, nameWidth, row.height),
-                    EditorGUIUtility.isProSkin ? DarkSkinRowBackground : LightSkinRowBackground);
+                    IsHovered(row) ? DarkSkinRowHoverBackground : DarkSkinRowBackground);
             EditorGUI.DrawRect(row, tint);
             if (nameWidth <= LabelOffset) return;
 
@@ -170,6 +171,15 @@ namespace KaihenUnityTools
 
             var labelRect = new Rect(row.x + LabelOffset, row.y, nameWidth - LabelOffset, row.height);
             s_editorOnlyLabelStyle.Draw(labelRect, s_nameContent, false, false, false, false);
+        }
+
+        /// <summary>マウスが Hierarchy のこの行の上にあるか（Unity はその行の背景を少し明るくする）</summary>
+        static bool IsHovered(Rect row)
+        {
+            var over = EditorWindow.mouseOverWindow;
+            if (over == null || over.GetType().Name != "SceneHierarchyWindow") return false;
+            var mouse = Event.current.mousePosition;
+            return mouse.y >= row.yMin && mouse.y < row.yMax;
         }
 
         static GameObject[] CollectTargets(GameObject clicked, bool includeChildren)
