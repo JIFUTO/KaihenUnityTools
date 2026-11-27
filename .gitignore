@@ -1,0 +1,11 @@
+# Unity が作る一時フォルダ（このリポジトリは Packages/ 配下のパッケージだけを管理する）
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+*.zip
+*.unitypackage
+.DS_Store
+Thumbs.db

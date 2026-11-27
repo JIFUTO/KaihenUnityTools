@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ listingInfo.Name }}</title>
+  <style>
+    :root { color-scheme: light dark; --bg: #f6f7f9; --card: #ffffff; --text: #1d2129; --muted: #5c6370; --accent: #e8730c; --border: #dfe2e7; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #16181c; --card: #1f2228; --text: #e6e8eb; --muted: #9aa1ac; --border: #30343c; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif; line-height: 1.6; }
+    main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+    h1 { margin: 0 0 4px; font-size: 1.8rem; }
+    .muted { color: var(--muted); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-top: 16px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input { flex: 1 1 320px; min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-family: Consolas, monospace; }
+    button, a.button { padding: 8px 14px; border-radius: 6px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; text-decoration: none; font-size: 0.95rem; }
+    .primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    ol { padding-left: 1.4em; margin: 8px 0 0; }
+    .pkg-name { font-weight: 600; font-size: 1.1rem; }
+    code { font-family: Consolas, monospace; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>{{ listingInfo.Name }}</h1>
+    {{~ if listingInfo.Description ~}}<p class="muted">{{ listingInfo.Description }}</p>{{~ end ~}}
+
+    <section class="card">
+      <div class="row">
+        <input id="listingUrl" type="text" readonly value="{{ listingInfo.Url }}" aria-label="リスティングURL">
+        <button class="primary" id="addToVcc">VCCに追加</button>
+        <button id="copyUrl">URLをコピー</button>
+      </div>
+      <ol class="muted">
+        <li>「VCCに追加」を押す（またはURLをコピーして、VCC の Settings &gt; Packages &gt; Add Repository に貼り付ける）</li>
+        <li>VCC でプロジェクトを開き、パッケージ一覧から追加する</li>
+      </ol>
+    </section>
+
+    {{~ for package in packages ~}}
+    <section class="card">
+      <div class="pkg-name">{{ package.DisplayName }}</div>
+      <div class="muted">{{ package.Description }}</div>
+      <div class="muted"><code>{{ package.Name }}</code> v{{ package.Version }}</div>
+      <div class="row" style="margin-top:8px">
+        <a class="button" href="{{ package.ZipUrl }}">ZIPをダウンロード</a>
+      </div>
+    </section>
+    {{~ end ~}}
+  </main>
+  <script>
+    const url = document.getElementById('listingUrl').value;
+    document.getElementById('addToVcc').addEventListener('click', () => {
+      window.location.assign('vcc://vpm/addRepo?url=' + encodeURIComponent(url));
+    });
+    document.getElementById('copyUrl').addEventListener('click', async (e) => {
+      try { await navigator.clipboard.writeText(url); e.target.textContent = 'コピーしました'; }
+      catch { document.getElementById('listingUrl').select(); }
+      setTimeout(() => { e.target.textContent = 'URLをコピー'; }, 1500);
+    });
+  </script>
+</body>
+</html>
