@@ -31,6 +31,13 @@ namespace KaihenUnityTools
         // 開始イベントだけ来て完了イベントが来なかった場合の保険
         const double PackageImportTimeoutSeconds = 30.0 * 60.0;
 
+        // フォルダ（新しいアセットを含むもの）の強調の濃さ。アセット本体に対する倍率
+        const float FolderAlphaScale = 0.45f;
+
+        // 時刻は EditorApplication.timeSinceStartup（エディタ起動からの秒数）を SessionState に float で保存する。
+        // SessionState はエディタを閉じると消えるので、起動からの秒数で十分な精度がある。
+
+        // 強調するアセットのパスと、それを含むフォルダのパス（Project ウィンドウの描画で完全一致判定に使う）
         static readonly HashSet<string> s_assets = new HashSet<string>(StringComparer.Ordinal);
         static readonly HashSet<string> s_folders = new HashSet<string>(StringComparer.Ordinal);
 
@@ -100,11 +107,12 @@ namespace KaihenUnityTools
         {
             bool changed = false;
 
-            // 削除・移動に追従
+            // 削除・移動に追従（フォルダの強調が古いまま残らないよう、変化があれば作り直す）
+            bool removedAny = false;
             foreach (var p in deleted)
             {
                 s_known.Remove(p);
-                changed |= s_assets.Remove(p);
+                removedAny |= s_assets.Remove(p);
             }
             for (int i = 0; i < moved.Length && i < movedFrom.Length; i++)
             {
@@ -112,9 +120,14 @@ namespace KaihenUnityTools
                 s_known.Add(moved[i]);
                 if (s_assets.Remove(movedFrom[i]))
                 {
-                    AddWithParents(moved[i]);
-                    changed = true;
+                    s_assets.Add(moved[i]);
+                    removedAny = true;
                 }
+            }
+            if (removedAny)
+            {
+                RebuildFolders();
+                changed = true;
             }
 
             bool importingPackage = IsImportingPackage;
@@ -167,6 +180,11 @@ namespace KaihenUnityTools
         static void AddWithParents(string assetPath)
         {
             s_assets.Add(assetPath);
+            AddParentFolders(assetPath);
+        }
+
+        static void AddParentFolders(string assetPath)
+        {
             int slash = assetPath.LastIndexOf('/');
             while (slash > 0)
             {
@@ -174,6 +192,13 @@ namespace KaihenUnityTools
                 if (!s_folders.Add(parent)) break; // それより上は登録済み
                 slash = parent.LastIndexOf('/');
             }
+        }
+
+        static void RebuildFolders()
+        {
+            s_folders.Clear();
+            foreach (var p in s_assets)
+                AddParentFolders(p);
         }
 
         static void Save()
@@ -206,7 +231,7 @@ namespace KaihenUnityTools
             }
             else if (s_folders.Contains(path))
             {
-                color.a *= 0.45f;
+                color.a *= FolderAlphaScale;
                 EditorGUI.DrawRect(rect, color);
             }
         }
